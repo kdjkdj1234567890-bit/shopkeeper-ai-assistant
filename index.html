@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>사장님 AI 비서 — 동네 가게를 위한 하이브리드 AI</title>
+    <meta
+      name="description"
+      content="카페·미용실·청소업체 같은 동네 가게 사장님을 위한 AI 비서. 빠른 일은 기기 내 AI(Gemini Nano)로, 긴 창작은 클라우드 AI(Gemini)로 처리합니다. Firebase AI Logic 하이브리드 추론으로 만듭니다."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <h1>사장님 AI 비서</h1>
+      <p class="subtitle">
+        동네 가게 사장님을 위한 AI 비서 — 빠른 일은 <strong>기기 내 AI</strong>로,
+        긴 창작은 <strong>클라우드 AI</strong>로. 인터넷이 없어도, 요금 걱정 없이.
+      </p>
+      <p class="hybrid-note">
+        하이브리드 추론: Firebase AI Logic이 기기 내 Gemini Nano와 클라우드 Gemini 사이를
+        자동으로 오가며, 화면에 실제로 어떤 경로로 처리했는지 표시합니다.
+      </p>
+    </header>
+
+    <section class="status" aria-label="상태">
+      <h2>지금 상태</h2>
+      <ul>
+        <li>브라우저: <span id="status-chrome">확인 중…</span></li>
+        <li>기기 내 AI: <span id="status-device">확인 중…</span></li>
+        <li>Firebase: <span id="status-firebase">확인 중…</span></li>
+      </ul>
+      <button id="prepare-device" type="button">기기 내 AI 준비하기</button>
+      <p id="device-progress" class="hidden muted"></p>
+      <p class="muted">
+        기기 내 AI는 데스크톱 Chrome 139+에서 동작합니다. 첫 실행 시 모델 다운로드가
+        몇 분 걸릴 수 있습니다. 기기 내 AI가 없으면 클라우드 AI로 자동 전환됩니다.
+      </p>
+    </section>
+
+    <main>
+      <!-- 1. 문의 요약 -->
+      <section class="card" id="feature-summary">
+        <div class="card-head">
+          <h2>1. 부재중 문의 요약</h2>
+          <span id="summary-badge" class="badge badge-idle">아직 실행 안 함</span>
+        </div>
+        <p class="desc">손님 문의 글을 붙여넣으면 3줄 요약과 급한 일 여부를 알려줍니다. (기기 내 AI 우선)</p>
+        <label for="summary-input">문의 내용</label>
+        <textarea id="summary-input" rows="4" placeholder="예) 내일 오후 2시에 4명 예약하고 싶은데…"></textarea>
+        <div class="actions">
+          <button id="summary-run" type="button" class="primary">요약하기</button>
+          <button id="summary-sample" type="button">예시 채우기</button>
+          <button id="summary-retry" type="button" class="hidden">클라우드로 다시 시도</button>
+        </div>
+        <p id="summary-error" class="error hidden"></p>
+        <div id="summary-output" class="output" aria-live="polite"></div>
+      </section>
+
+      <!-- 2. 답장 초안 -->
+      <section class="card" id="feature-reply">
+        <div class="card-head">
+          <h2>2. 답장 초안 작성</h2>
+          <span id="reply-badge" class="badge badge-idle">아직 실행 안 함</span>
+        </div>
+        <p class="desc">톤을 고르면 손님 문의에 대한 답장 초안을 써줍니다. (기기 내 AI 우선)</p>
+        <label for="reply-input">문의 내용</label>
+        <textarea id="reply-input" rows="3" placeholder="예) 오늘 오후에 들렀는데 문이 닫혀 있었어요…"></textarea>
+        <label for="reply-tone">답장 톤</label>
+        <select id="reply-tone">
+          <option value="kind">친절하게</option>
+          <option value="concise">간결하게</option>
+          <option value="formal">정중하게</option>
+        </select>
+        <div class="actions">
+          <button id="reply-run" type="button" class="primary">초안 만들기</button>
+          <button id="reply-sample" type="button">예시 채우기</button>
+          <button id="reply-retry" type="button" class="hidden">클라우드로 다시 시도</button>
+        </div>
+        <p id="reply-error" class="error hidden"></p>
+        <div id="reply-output" class="output" aria-live="polite"></div>
+      </section>
+
+      <!-- 3. 홍보 문구 -->
+      <section class="card" id="feature-promo">
+        <div class="card-head">
+          <h2>3. 홍보 문구 생성</h2>
+          <span id="promo-badge" class="badge badge-idle">아직 실행 안 함</span>
+        </div>
+        <p class="desc">가게 정보를 넣으면 홍보 문구 3개를 만들어줍니다. 긴 창작이라 클라우드 AI로 처리합니다.</p>
+        <label for="promo-name">가게 이름</label>
+        <input id="promo-name" type="text" placeholder="예) 온담카페" />
+        <label for="promo-type">가게 종류</label>
+        <input id="promo-type" type="text" placeholder="예) 동네 카페" />
+        <label for="promo-specialty">대표 메뉴 · 특기</label>
+        <input id="promo-specialty" type="text" placeholder="예) 흑임자 크림 라떼와 직접 구운 딸기케이크" />
+        <label for="promo-target">오는 손님</label>
+        <input id="promo-target" type="text" placeholder="예) 동네 주민, 아이와 오는 부모님" />
+        <label for="promo-benefit">이 가게만의 장점</label>
+        <input id="promo-benefit" type="text" placeholder="예) 조용한 좌석과 아이 의자" />
+        <div class="actions">
+          <button id="promo-run" type="button" class="primary">문구 만들기</button>
+          <button id="promo-sample" type="button">예시 채우기</button>
+        </div>
+        <p id="promo-error" class="error hidden"></p>
+        <div id="promo-output" class="output" aria-live="polite"></div>
+      </section>
+
+      <!-- 4. 단골 메모 정리 -->
+      <section class="card" id="feature-memo">
+        <div class="card-head">
+          <h2>4. 단골 메모 정리</h2>
+          <span id="memo-badge" class="badge badge-idle">아직 실행 안 함</span>
+        </div>
+        <p class="desc">흩어진 단골 메모를 표로 정리해 브라우저에 저장합니다. (기기 내 AI 우선)</p>
+        <label for="memo-input">단골 메모</label>
+        <textarea id="memo-input" rows="4" placeholder="예) 김민수님은 아메리카노에 샷 추가를 좋아하시고…"></textarea>
+        <div class="actions">
+          <button id="memo-run" type="button" class="primary">표로 정리하기</button>
+          <button id="memo-sample" type="button">예시 채우기</button>
+          <button id="memo-retry" type="button" class="hidden">클라우드로 다시 시도</button>
+        </div>
+        <p id="memo-error" class="error hidden"></p>
+        <div id="memo-output" class="output" aria-live="polite"></div>
+        <h3>저장된 단골 표</h3>
+        <table class="memo-table">
+          <thead>
+            <tr><th>손님</th><th>좋아하는 것 / 메모</th><th>다음에 할 일</th></tr>
+          </thead>
+          <tbody id="memo-table-body"></tbody>
+        </table>
+        <div class="actions">
+          <button id="memo-clear" type="button">저장된 메모 지우기</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        사장님 AI 비서 — #BuildHybridAI 2026 출품작.
+        모든 클라우드 AI 호출은 Firebase AI Logic을 통해 처리합니다.
+        예시 데이터는 가상의 가게(온담카페)를 사용했습니다. 실제 실적·후기가 아닙니다.
+      </p>
+      <p class="muted">
+        기기 내 AI는 데스크톱 Chrome 139+에서 Gemini Nano로 동작하며,
+        기기 내 AI가 없거나 실패하면 클라우드 Gemini로 자동 전환됩니다.
+        Firebase가 설정되지 않은 상태에서는 데모 모드(로컬 규칙)로 동작합니다.
+      </p>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
