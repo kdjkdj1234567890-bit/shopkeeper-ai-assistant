@@ -85,3 +85,28 @@
   Firebase 콘솔 모니터링 기록 (성공 호출이 생겼으므로 이제 확인 가능), 기기 내 AI 실기.
 
 - 2026-11-21 14:37 (부모): 재검증 R7 코드 수정 적용 — .env에 VITE_APPCHECK_DEBUG_TOKEN 추가(콘솔 등록된 local-debug 토큰), src/ai.js localhost 분기를 고정 토큰 우선으로 변경, npm run build 통과(7.92s). 브라우저 경로 최종 확인은 데스크톱 Chrome에서 필요.
+
+## 2026-11-27 — 제출 준비 (마감 12/01 07:00 KST, ~33시간 남음)
+- **.firebaserc 수정**: 플레이스홀더 → `sajangnim-ai-assistant`로 교체 완료.
+- **문서 정정 (v3 → Enterprise)**: README.md + docs/DEVPOST-DRAFT.md의 "호스팅용 reCAPTCHA v3" 문구를 reCAPTCHA Enterprise로 수정. (클래식 v3는 콘솔 등록 중단됨 — 11/21 실기 확인.)
+- **Git 로컬 저장소 준비 완료**: `git init` + 2개 커밋 (`db613dd` 초기 제출본, `1b126b0` 타임아웃 수정). 브랜치 `master`. `.env`·`.appcheck-debug-token`·`node_modules`·`dist`는 .gitignore로 제외 확인 (커밋에 비밀값 없음). **GitHub 원격 저장소 생성 + 푸시는 부모 몫** (gh 미로그인).
+- **빌드 통과**: `npm run build` 1.07s, 경고 없음 (dist/index.html 8.12KB + 번들 88.81KB).
+- **헤드리스 Chromium 실기 검증 (VM, Playwright Chromium 156)**:
+  - 상태 표시줄: "Firebase 연결됨 (AI Logic)" ✓, Chrome 156 (데스크톱) ✓, `LanguageModel` 존재하나 availability `'unavailable'` (헤드리스라 모델 다운로드 불가 — VM 한계, 노트북에서 재확인 필요).
+  - 기능 4개 전부 브라우저에서 동작 확인 (예시 채우기 → 실행 → 결과 출력 → 배지 표시): 요약/답장/홍보/메모 모두 ~1초에 완료, 데모 폴백 + 오류 문구 정상 표시, 단골 메모 표 3행 저장 확인 (localStorage).
+  - 단, VM 브라우저는 Google 도달 불가라 전부 데모 폴백으로만 뜸. 클라우드 실호출은 11/21 Node 프로브로 이미 확인됨 (in_cloud SUCCESS, 한국어 품질 양호).
+- **결정적 버그 발견 + 수정 (2026-11-27)**:
+  - 증상: `[::1]:4173`으로 열면 기능 버튼이 "생각 중…"에 영원히 멈추고 오류도 안 뜸 (60~90초 대기해도 미복귀).
+  - 원인: `window.location.hostname`이 `[::1]`일 때 localhost 분기가 안 타서 디버그 토큰이 아닌 reCAPTCHA v3 제공자 경로로 가고, 네트워크 차단된 브라우저에서 해당 경로가 영원히 안 끝남. (127.0.0.1로 열면 1.1초에 데모 폴백으로 정상 완료됨 — 대조 실측.)
+  - 수정 (`src/ai.js`, 커밋 `1b126b0`): ① localhost 판정에 `'::1'`·`'[::1]'` 추가 ② `generate()`의 각 AI 호출에 30초 타임아웃 추가 (시간 초과 시 다음 시도/데모 폴백으로 진행). 재검증: `[::1]`에서 기능 1이 1,086ms에 데모 폴백으로 정상 완료됨.
+  - **노트북(Google 도달 가능)에서는 이 멈춤이 재현되지 않을 가능성이 높지만**, 타임아웃 수정으로 녹화 중 네트워크가 흔들려도 버튼이 영원히 멈추지 않음. 녹화는 `localhost`/`127.0.0.1`로 할 것.
+- **Enterprise 키 (부모 몫 — 호스팅 클라우드 호출의 마지막 블로커)**: `.env`의 `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY`는 아직 미발급(주석 처리 상태). 절차는 docs/FIREBASE-SETUP.md 5절에 있음 (Google Cloud 콘솔 Fraud Defense에서 Web 키 생성 → Firebase 콘솔 App Check에 Enterprise 제공자로 등록 → `.env`에 입력 → rebuild → 재배포). 키 없으면 호스팅 사이트는 데모 폴백만 뜸. **녹화는 Enterprise 키 없이도 로컬호스트에서 가능** (디버그 토큰으로 클라우드 호출 동작).
+- **Firebase CLI 미로그인 확인** (configstore 없음, firebase-tools 15.37.0): Hosting 배포는 부모 몫 (`npx firebase-tools login` 후 `deploy --only hosting`).
+- **남은 부모 단계** (마감 12/01 07:00 KST):
+  1. Enterprise 키 발급·등록·`.env` 입력 (선택: 녹화를 로컬호스트로 하면 배포 후로 미룰 수 있음).
+  2. GitHub 로그인 + 공개 저장소 생성 + 푸시 (`gh repo create kdjkdj1234567890-bit/shopkeeper-ai-assistant --public --source=. --remote=origin --push`).
+  3. Firebase 로그인 + Hosting 배포 (`npx firebase-tools deploy --only hosting`).
+  4. 노트북 Chrome에서 Gemini Nano 확인 (Chrome 148+ → `LanguageModel.availability()` → "기기 내 AI 준비하기" 클릭 → 기능 1 배지가 "기기 내 AI"로 뜨는지 확인).
+  5. 데모 영상 녹화 (docs/VIDEO-SCRIPT.md, 2분 30초 구성, 영어 TTS 내레이션+자막) + YouTube 공개 업로드.
+  6. Devpost 제출 (docs/DEVPOST-DRAFT.md 설명글 + GitHub URL + 호스팅 URL + 영상 URL, 플랫폼 Web (Chrome)).
+- **데모 영상은 VM에서 만들 수 없음**: VM 브라우저는 데모 폴백만 뜨고, VIDEO-SCRIPT.md는 데모 모드 배지 테이크를 폐기하도록 명시. 반드시 노트북에서 실제 Firebase 연결 상태로 녹화할 것.

@@ -71,9 +71,9 @@ cloud AI, or demo mode.
 
 ---
 
-## 제출 체크리스트
-- [ ] GitHub 공개 저장소 URL (MIT 라이선스, README 포함)
-- [ ] 호스팅 URL (Firebase Hosting)
-- [ ] 데모 영상 YouTube 공개 URL (3분 이내, 영어 내레이션+자막)
-- [ ] 플랫폼 선택: Web (Chrome)
-- [ ] 위 설명글 붙여넣기
+## 제출 체크리스트 (2026-11-27 현재)
+- [x] GitHub 공개 저장소 준비 — 로컬 git 저장소 완료 (커밋 2개, 브랜치 master, MIT 라이선스, README 포함). 원격 생성+푸시는 부모 몫: `gh auth login` 후 `gh repo create kdjkdj1234567890-bit/shopkeeper-ai-assistant --public --source=. --remote=origin --push`
+- [ ] 호스팅 URL (Firebase Hosting) — 부모 몫: `npx firebase-tools login` 후 `npx firebase-tools deploy --only hosting` (`.firebaserc`에 프로젝트 설정 완료). 단, Enterprise 키를 먼저 `.env`에 넣고 rebuild해야 호스팅에서 클라우드 AI가 동작함.
+- [ ] 데모 영상 YouTube 공개 URL (3분 이내, 영어 내레이션+자막) — 부모 몫: 노트북 로컬호스트(`npm run dev` → http://localhost:5173)에서 녹화 (Enterprise 키 없이 가능). 호스팅 URL 녹화는 Enterprise 키+배포 완료 후.
+- [x] 플랫폼 선택: Web (Chrome)
+- [x] 위 설명글 초안 완료 (2026-11-27: reCAPTCHA v3 → Enterprise 문구 정정)

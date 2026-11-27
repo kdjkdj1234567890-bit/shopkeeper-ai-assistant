@@ -3,6 +3,11 @@
 요구사항: 3분 이내, YouTube 공개, 영어 내레이션 또는 영어 자막.
 방식: 화면 녹화 + 영어 TTS 내레이션 (부모가 제작). 녹화는 Firebase 설정·호스팅 완료 후에 진행.
 
+## 녹화 장소 (2026-11-27 확인)
+- **권장: 노트북 로컬호스트** — `npm run dev` 후 http://localhost:5173 접속. 디버그 토큰('local-debug', 콘솔 등록됨)으로 클라우드 호출이 동작하므로 Enterprise 키 없이 녹화 가능. 이 경로로 녹화할 것.
+- 호스팅 URL 녹화는 Enterprise 키 발급·등록·배포 완료 후에만 가능 (키 없으면 호스팅 사이트는 데모 폴백만 뜸).
+- VM 헤드리스 브라우저로는 녹화 불가 (데모 폴백만 뜸).
+
 ## 녹화 전 체크리스트
 - [ ] 데스크톱 Chrome 148+ (웹 Prompt API 안정 버전) — `chrome://settings/help`에서 확인
 - [ ] `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → Enabled, Chrome 재시작
