@@ -53,7 +53,10 @@ export async function initAI() {
   // is kept only as a fallback and will not verify.
   try {
     const isLocalhost =
-      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname === '::1' ||
+      window.location.hostname === '[::1]';
     if (APPCHECK_DEBUG && isLocalhost) {
       // Fixed registered token first; fall back to SDK-generated token.
       self.FIREBASE_APPCHECK_DEBUG_TOKEN = APPCHECK_DEBUG_TOKEN || true;
@@ -124,6 +127,23 @@ export function ensureDeviceModel(onProgress) {
 }
 
 /**
+ * A stuck AI call must never freeze the UI forever (verified 2026-11-27:
+ * in a network-blocked browser a hybrid call hung with the button stuck on
+ * "생각 중…" and no error shown). Each attempt gets a 30 s budget, then
+ * falls through to the next attempt / demo fallback.
+ */
+const CALL_TIMEOUT_MS = 30000;
+function withTimeout(promise, ms) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`AI 호출 시간 초과 (${ms / 1000}초)`)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+/**
  * Run one single-turn generation.
  * @param {Object} opts
  * @param {string} opts.prompt - prompt text
@@ -145,7 +165,7 @@ export async function generate({ prompt, forceCloud = false, demoFallback = null
 
   try {
     const model = forceCloud ? models.cloud : models.hybrid;
-    const result = await model.generateContent(prompt);
+    const result = await withTimeout(model.generateContent(prompt), CALL_TIMEOUT_MS);
     const source = result.response.inferenceSource || 'in_cloud';
     return { text: result.response.text(), source };
   } catch (e) {
@@ -153,7 +173,7 @@ export async function generate({ prompt, forceCloud = false, demoFallback = null
   }
 
   try {
-    const result = await models.cloud.generateContent(prompt);
+    const result = await withTimeout(models.cloud.generateContent(prompt), CALL_TIMEOUT_MS);
     return { text: result.response.text(), source: 'in_cloud' };
   } catch (e2) {
     console.warn('[AI] cloud failed, using demo fallback:', e2);
