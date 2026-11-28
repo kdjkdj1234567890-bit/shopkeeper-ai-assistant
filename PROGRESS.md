@@ -110,3 +110,45 @@
   5. 데모 영상 녹화 (docs/VIDEO-SCRIPT.md, 2분 30초 구성, 영어 TTS 내레이션+자막) + YouTube 공개 업로드.
   6. Devpost 제출 (docs/DEVPOST-DRAFT.md 설명글 + GitHub URL + 호스팅 URL + 영상 URL, 플랫폼 Web (Chrome)).
 - **데모 영상은 VM에서 만들 수 없음**: VM 브라우저는 데모 폴백만 뜨고, VIDEO-SCRIPT.md는 데모 모드 배지 테이크를 폐기하도록 명시. 반드시 노트북에서 실제 Firebase 연결 상태로 녹화할 것.
+
+## 2026-11-28 — 제출 요건 정밀 점검 + 영문 지원 추가 (마감 12/01 07:00 KST, ~45시간)
+
+### 요강 대조에서 발견한 실제 미충족 항목 (치명)
+- Official Rules 6. Language: **"The Application must, at a minimum, support English language use."**
+  기존 앱은 UI·프롬프트·데모 출력이 전부 한국어였고 언어 전환이 없어 이 요건을 충족하지 못했다.
+  (요강 원문: https://firebasehybridaihackathon.devpost.com/rules)
+
+### 이번에 구현한 것 (영문 지원 포함)
+- `src/i18n.js` 신규: 한/영 사전(약 90키), 브라우저 언어 감지, 선택 저장(localStorage), `t()` 보간,
+  `data-i18n` / `data-i18n-html` / `data-i18n-ph` / `data-i18n-aria` 정적 적용.
+  - 한국어 브라우저는 한국어, 그 외는 영어 기본. 헤더 토글로 즉시 전환되고 새로고침 후에도 유지.
+- `index.html`: 모든 정적 문구에 `data-i18n` 부여, 헤더에 언어 토글 추가, `lang` 속성 동적 변경.
+- `src/main.js`: 번역 기반 렌더링으로 전면 교체. 배지는 결과가 뜨면 `data-i18n` 훅을 제거해
+  언어 전환이 실제 결과를 덮어쓰지 않게 처리. 예시 데이터·상태 표시줄·표 헤더·오류 문구 전부 번역.
+- `src/prompts.js`: 프롬프트 빌더가 `lang`을 받아 **출력 언어**를 지정(한국어 사장님=한국어 초안,
+  영어 UI=영어 초안). 지시문 자체는 기기 내 모델 호환성을 위해 영어 유지.
+- `src/demo.js`: 데모 폴백도 한/영 지원(긴급 키워드 사전 포함). 데모 결과는 여전히 배지로 명시.
+- `src/json.js` 신규: `extractJson`을 의존성 없는 모듈로 분리(Node에서 단위 테스트 가능).
+- `src/ai.js`: 데모 폴백 텍스트에서 한국어 하드코딩 제거(UI가 언어별 문구 제공), 30초 타임아웃 유지.
+- `src/style.css`: 헤더 토글 스타일.
+- 테스트: `tests/i18n.test.js`(사전 키 패리티·플레이스홀더 일치·전환/저장), `tests/prompts.test.js`,
+  `tests/json.test.js`, `tests/demo.test.js` — **22개 전부 통과** (`npm test`).
+- 브라우저 실측: `tests/browser_smoke.py` (Playwright + vite preview) — 한국어 렌더 → 기능 실행 →
+  영어 전환(h1/버튼/표 헤더/html lang) → 기능 2·4 실행 → 새로고침 후 영어 유지 → 한국어 복귀,
+  페이지 오류 0건. **ALL BROWSER CHECKS PASSED** (2026-11-28 09:35 KST).
+  스크린샷: `docs/screenshots/ui-en.png`, `docs/screenshots/ui-ko.png`.
+- 문서: `README.md` 전면 개편(아키텍처 다이어그램·코드 맵·App Check·테스트·심사기준 매핑·
+  제출기간 중 만든 것 명시), `docs/DEVPOST-SUBMISSION.md`(영문 최종 제출문 + 체크리스트,
+  기존 DEVPOST-DRAFT.md 대체), `docs/VIDEO-SCRIPT.md` v2(영어 UI 장면 추가, YouTube 업로드 정보).
+- CI: `.github/workflows/ci.yml` (npm ci → npm test → npm run build).
+
+### 빌드/검증
+- `npm run build`: 성공, 경고 없음 (dist/index.html 10.30KB, CSS 3.13KB, JS 102.31KB / gzip 32.52KB).
+
+### 여전히 남은 사용자/부모 단계 (마감 12/01 07:00 KST)
+1. 노트북 Chrome에서 실제 Firebase 연결 상태로 데모 영상 녹화 (docs/VIDEO-SCRIPT.md v2, 2분 30초)
+   → YouTube 공개 업로드.
+2. (선택·권장) Firebase Hosting 배포 — `npx firebase-tools login` 후
+   `npx firebase-tools deploy --only hosting`. 호스팅에서 클라우드 호출까지 동작시키려면
+   reCAPTCHA Enterprise 사이트 키를 `.env`에 넣고 rebuild 필요.
+3. Devpost 폼 제출 (docs/DEVPOST-SUBMISSION.md 붙여넣기 + 링크 3개).

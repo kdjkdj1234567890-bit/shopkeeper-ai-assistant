@@ -27,6 +27,24 @@ body {
   padding: 40px 20px 8px;
 }
 .hero h1 { margin: 0 0 8px; font-size: 2rem; }
+
+.hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lang-toggle {
+  flex: 0 0 auto;
+  margin-top: 4px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--accent-dark);
+  border-radius: 999px;
+}
+.lang-toggle:hover { background: #f3ece0; }
 .subtitle { font-size: 1.1rem; margin: 0 0 8px; }
 .hybrid-note { color: var(--muted); font-size: 0.95rem; margin: 0; }
 

@@ -155,7 +155,8 @@ export async function generate({ prompt, forceCloud = false, demoFallback = null
   await initAI();
 
   if (!FIREBASE_CONFIG) {
-    return { text: demoFallback ? demoFallback() : '(데모 모드: Firebase 미설정)', source: 'demo' };
+    // No user-facing text here: the UI supplies the language-specific label.
+    return { text: demoFallback ? demoFallback() : '', source: 'demo' };
   }
 
   // Best-effort on-device warm-up (triggers model download on first use).
@@ -178,32 +179,13 @@ export async function generate({ prompt, forceCloud = false, demoFallback = null
   } catch (e2) {
     console.warn('[AI] cloud failed, using demo fallback:', e2);
     return {
-      text: demoFallback ? demoFallback() : '(AI 호출 실패 — 데모 모드로 표시합니다)',
+      text: demoFallback ? demoFallback() : '',
       source: 'demo',
       error: String(e2 && e2.message ? e2.message : e2),
     };
   }
 }
 
-/** Extract a JSON block ({...} or [...]) from model output, or null. */
-export function extractJson(text) {
-  if (!text) return null;
-  const objMatch = text.match(/\{[\s\S]*\}/);
-  const arrMatch = text.match(/\[[\s\S]*\]/);
-  const candidate =
-    objMatch && arrMatch
-      ? objMatch.index <= arrMatch.index
-        ? objMatch[0]
-        : arrMatch[0]
-      : objMatch
-        ? objMatch[0]
-        : arrMatch
-          ? arrMatch[0]
-          : null;
-  if (!candidate) return null;
-  try {
-    return JSON.parse(candidate);
-  } catch {
-    return null;
-  }
-}
+// JSON extraction lives in ./json.js (dependency-free) so it is unit-testable
+// without the Firebase SDK. Re-exported here for existing imports.
+export { extractJson } from './json.js';
